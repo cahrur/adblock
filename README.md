@@ -14,7 +14,7 @@ Pemblokir iklan untuk Android. Tanpa root, tanpa akun, tanpa server. Cukup satu 
 ## Fitur
 
 - **Berlaku untuk semua aplikasi dan browser**: AdMob, Google Ads, Unity Ads, AppLovin, Meta Audience Network, dan ratusan ribu domain iklan serta pelacak lain.
-- **Ringan**: RAM sekitar 7 MB, dan CPU tidak terpakai saat HP menganggur (diukur di emulator Android 14).
+- **Ringan**: RAM sekitar 7 MB di latar belakang (sekitar 26 MB setelah layarnya dibuka), dan CPU tidak terpakai saat HP menganggur. Diukur di emulator Android 14.
 - **Daftar iklan diperbarui otomatis** setiap 3 hari lewat Wi-Fi.
 - **Izinkan domain** dengan sekali ketuk bila ada situs atau aplikasi yang bermasalah.
 - **Kecualikan aplikasi** tertentu, misalnya m-banking.
