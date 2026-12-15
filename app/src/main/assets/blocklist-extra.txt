@@ -1,0 +1,18 @@
+# Domain iklan yang belum dicakup penuh oleh HaGeZi Pro. Subdomain ikut terblokir.
+doubleclick.net
+googleadservices.com
+adservice.google.com
+adservice.google.co.id
+amazon-adsystem.com
+rubiconproject.com
+inmobi.com
+ogury.io
+startio.com
+# Masih lolos saat menguji Kompas, Tribun, dan Detik.
+googletagservices.com
+fundingchoicesmessages.google.com
+capi.connatix.com
+adsafeprotected.com
+dotomi.com
+everesttech.net
+rtb.mx

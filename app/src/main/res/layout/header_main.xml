@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <ImageButton
+        android:id="@+id/toggle"
+        android:layout_width="152dp"
+        android:layout_height="152dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="48dp"
+        android:background="@drawable/bg_toggle"
+        android:contentDescription="@string/turn_on"
+        android:padding="40dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_shield" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:paddingHorizontal="20dp"
+        android:textColor="@color/text"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/private_dns_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_warning"
+        android:padding="16dp"
+        android:text="@string/private_dns_warning"
+        android:textColor="@color/warning_text"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:layout_marginBottom="24dp"
+        android:baselineAligned="false">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <TextView android:id="@+id/blocked_today" style="@style/StatNumber" />
+            <TextView style="@style/Caption" android:text="@string/today" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+            <TextView android:id="@+id/blocked_total" style="@style/StatNumber" />
+            <TextView style="@style/Caption" android:text="@string/total" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:id="@+id/excluded_apps" style="@style/Row" android:text="@string/excluded_apps" />
+    <TextView android:id="@+id/allowed_domains" style="@style/Row" android:text="@string/allowed_domains" />
+    <TextView android:id="@+id/always_on" style="@style/Row" android:text="@string/always_on" />
+
+    <LinearLayout
+        android:id="@+id/update_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?android:attr/selectableItemBackground"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/update_list"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+        <TextView android:id="@+id/list_info" style="@style/Caption" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/Caption"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="4dp"
+        android:text="@string/recent" />
+</LinearLayout>

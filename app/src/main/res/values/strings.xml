@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdBlock</string>
+    <string name="channel_name">Status perlindungan</string>
+    <string name="notification_title">Iklan sedang diblokir</string>
+    <string name="turn_on">Nyalakan</string>
+    <string name="turn_off">Matikan</string>
+    <string name="status_on">Iklan diblokir</string>
+    <string name="status_off">Tidak aktif. Ketuk untuk menyalakan.</string>
+    <string name="today">Hari ini</string>
+    <string name="total">Total</string>
+    <string name="private_dns_warning">DNS Pribadi aktif, jadi iklan belum terfilter. Ketuk untuk membuka pengaturan, lalu ubah DNS Pribadi ke Otomatis atau Nonaktif.</string>
+    <string name="excluded_apps">Aplikasi yang dikecualikan</string>
+    <string name="allowed_domains">Domain yang diizinkan</string>
+    <string name="always_on">Selalu aktif (setelan VPN)</string>
+    <string name="update_list">Perbarui daftar iklan</string>
+    <string name="list_info">%1$s domain, dicek %2$s</string>
+    <string name="list_info_bundled">%1$s domain, versi bawaan</string>
+    <string name="recent">Baru diblokir</string>
+    <string name="times">%1$d×</string>
+    <string name="allow_message">Izinkan domain ini? Pakai bila ada aplikasi atau situs yang tidak berfungsi.</string>
+    <string name="allow">Izinkan</string>
+    <string name="allowed_empty">Belum ada. Ketuk domain di daftar “Baru diblokir” untuk mengizinkannya.</string>
+    <string name="save">Simpan</string>
+    <string name="list_updating">Mengunduh daftar…</string>
+    <string name="list_updated">Daftar iklan diperbarui</string>
+    <string name="list_current">Daftar sudah yang terbaru</string>
+    <string name="list_update_failed">Gagal memperbarui. Periksa koneksi internet.</string>
+    <string name="list_load_failed">Daftar iklan gagal dimuat. Coba perbarui daftar.</string>
+</resources>
