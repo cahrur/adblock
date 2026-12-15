@@ -16,6 +16,7 @@ import java.io.FileDescriptor
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -29,6 +30,8 @@ class DnsProxy(
     private val filter: DomainFilter,
     private val onBlocked: (String) -> Unit,
     private val onFailure: () -> Unit,
+    encryptedServer: EncryptedDnsServer? = null,
+    onEncryptedHealthChanged: (Boolean) -> Unit = {},
 ) : Runnable {
     private val wakePipe = Os.pipe()
     private val question = DnsQuestion()
@@ -37,6 +40,10 @@ class DnsProxy(
     private val pending = PendingQueries()
     private val upstreams = UpstreamSelector()
     private val sender = InetSocketAddress(0)
+    private val encryptedReplies = ConcurrentLinkedQueue<ByteArray>()
+    private val encryptedClient = encryptedServer?.let {
+        EncryptedDnsClient(it::connect, ::onEncryptedReply, onEncryptedHealthChanged)
+    }
     private val tcpExecutor = ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS, LinkedBlockingQueue(MAX_TCP_QUEUE))
         .apply { allowCoreThreadTimeOut(true) }
 
@@ -71,6 +78,7 @@ class DnsProxy(
         } finally {
             isRunning = false
             tcpExecutor.shutdownNow()
+            encryptedClient?.close()
             closeQuietly(socket)
             synchronized(wakePipe) { wakePipe.forEach(::closeQuietly) }
         }
@@ -84,6 +92,7 @@ class DnsProxy(
         while (isRunning && newServers == null) {
             Os.poll(descriptors, WAIT_FOREVER)
             if (descriptors[1].revents.toInt() != 0) Os.read(wakePipe[0], ByteArray(WAKE_BUFFER), 0, WAKE_BUFFER)
+            handleEncryptedReplies()
             if (descriptors.size > 2 && descriptors[2].revents.toInt() != 0) handleServerReply()
             if (descriptors[0].revents.toInt() != 0) handleClientPacket()
         }
@@ -92,6 +101,10 @@ class DnsProxy(
     private fun applyNewServers() {
         val servers = newServers ?: return
         newServers = null
+        if (encryptedClient != null) {
+            encryptedClient.reconnect()
+            return
+        }
         upstreams.reset(servers)
         pending.clear()
         closeQuietly(socket)
@@ -120,7 +133,6 @@ class DnsProxy(
     }
 
     private fun forward(payloadOffset: Int, length: Int) {
-        val server = upstreams.next(System.nanoTime() / NANOS_PER_MILLI) ?: return
         val message = packet.copyOfRange(payloadOffset, payloadOffset + length)
         val query = PendingQuery(
             originalId = DnsMessage.id(message, 0),
@@ -131,6 +143,11 @@ class DnsProxy(
             message = message,
         )
         DnsMessage.setId(message, 0, pending.add(query))
+        if (encryptedClient != null) encryptedClient.send(message) else sendToNetworkServer(message)
+    }
+
+    private fun sendToNetworkServer(message: ByteArray) {
+        val server = upstreams.next(System.nanoTime() / NANOS_PER_MILLI) ?: return
         try {
             Os.sendto(socket ?: return, message, 0, message.size, 0, server, UdpPacket.DNS_PORT)
         } catch (e: ErrnoException) {
@@ -147,14 +164,35 @@ class DnsProxy(
         }
         val server = sender.address ?: return
         if (sender.port != UdpPacket.DNS_PORT || !upstreams.onReplyFrom(server)) return
-        if (!question.parse(reply, UdpPacket.HEADERS_SIZE, length) || !DnsMessage.isResponse(reply, UdpPacket.HEADERS_SIZE)) return
-        val nameHash = DomainHash.of(question.name, 0, question.nameLength)
-        val query = pending.take(DnsMessage.id(reply, UdpPacket.HEADERS_SIZE), nameHash) ?: return
+        val query = takeQueryFor(length) ?: return
         if (DnsMessage.isTruncated(reply, UdpPacket.HEADERS_SIZE)) {
             retryOverTcp(server, query)
         } else {
             sendAnswer(reply, length, query)
         }
+    }
+
+    /** Dipanggil dari thread pembaca TLS; jawabannya tetap diproses di thread proxy. */
+    private fun onEncryptedReply(message: ByteArray) {
+        encryptedReplies.add(message)
+        wake()
+    }
+
+    private fun handleEncryptedReplies() {
+        while (true) {
+            val message = encryptedReplies.poll() ?: return
+            if (message.size > reply.size - UdpPacket.HEADERS_SIZE) continue
+            message.copyInto(reply, UdpPacket.HEADERS_SIZE)
+            takeQueryFor(message.size)?.let { sendAnswer(reply, message.size, it) }
+        }
+    }
+
+    /** Mencocokkan jawaban di [reply] dengan permintaan yang menunggunya; null bila tidak diminta. */
+    private fun takeQueryFor(length: Int): PendingQuery? {
+        if (!question.parse(reply, UdpPacket.HEADERS_SIZE, length)) return null
+        if (!DnsMessage.isResponse(reply, UdpPacket.HEADERS_SIZE)) return null
+        val nameHash = DomainHash.of(question.name, 0, question.nameLength)
+        return pending.take(DnsMessage.id(reply, UdpPacket.HEADERS_SIZE), nameHash)
     }
 
     private fun retryOverTcp(server: InetAddress, query: PendingQuery) {

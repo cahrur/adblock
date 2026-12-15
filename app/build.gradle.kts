@@ -19,10 +19,13 @@ android {
         applicationId = "com.mudahdeal.adblock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         buildConfigField("String", "BLOCKLIST_URL", config("adblock.blocklistUrl"))
         buildConfigField("String", "FALLBACK_DNS", config("adblock.fallbackDns"))
+        buildConfigField("String", "ENCRYPTED_DNS", config("adblock.encryptedDns"))
+        buildConfigField("String", "REPOSITORY_URL", config("adblock.repositoryUrl"))
+        buildConfigField("String", "DONATE_URL", config("adblock.donateUrl"))
     }
 
     buildFeatures {

@@ -4,6 +4,8 @@
     <color name="text">#17211B</color>
     <color name="text_muted">#5B675F</color>
     <color name="accent">#12804A</color>
+    <color name="accent_soft">#DDF1E5</color>
+    <color name="accent_text">#0B5C34</color>
     <color name="inactive">#8A948D</color>
     <color name="warning_background">#FFF1D6</color>
     <color name="warning_text">#6B4300</color>

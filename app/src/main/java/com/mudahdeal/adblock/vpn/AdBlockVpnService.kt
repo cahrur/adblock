@@ -44,10 +44,12 @@ class AdBlockVpnService : VpnService() {
 
     @Volatile
     private var networkServers: List<InetAddress> = emptyList()
+    private var currentNetwork: Network? = null
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
-            if (properties.dnsServers == networkServers) return
+            if (network == currentNetwork && properties.dnsServers == networkServers) return
+            currentNetwork = network
             networkServers = properties.dnsServers
             proxy?.setServers(upstreamServers())
         }
@@ -119,7 +121,15 @@ class AdBlockVpnService : VpnService() {
             return
         }
         tunnel = descriptor
-        val newProxy = DnsProxy(descriptor.fileDescriptor, app.filter, app.stats::recordBlocked, ::recoverTunnel)
+        isEncryptedDnsFailing = false
+        val newProxy = DnsProxy(
+            tunnel = descriptor.fileDescriptor,
+            filter = app.filter,
+            onBlocked = app.stats::recordBlocked,
+            onFailure = ::recoverTunnel,
+            encryptedServer = EncryptedDnsServer.byName(app.settings.encryptedDns),
+            onEncryptedHealthChanged = { isHealthy -> isEncryptedDnsFailing = !isHealthy },
+        )
         proxy = newProxy
         newProxy.setServers(upstreamServers())
         proxyThread = Thread(newProxy, "dns-proxy").apply { start() }
@@ -201,6 +211,10 @@ class AdBlockVpnService : VpnService() {
 
         @Volatile
         var isActive = false
+            private set
+
+        @Volatile
+        var isEncryptedDnsFailing = false
             private set
 
         /** Menyalakan perlindungan, atau memuat ulang pengaturan bila sudah menyala. */

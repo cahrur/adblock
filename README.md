@@ -4,7 +4,7 @@ Pemblokir iklan untuk Android. Tanpa root, tanpa akun, tanpa server. Cukup satu 
 
 *Lightweight, no-root, system-wide ad blocker for Android. [English summary](#english) below.*
 
-**[Unduh APK terbaru](https://github.com/cahrur/adblock/releases/latest)** · Android 8.0 ke atas · 1,8 MB
+**[Unduh APK terbaru](https://github.com/cahrur/adblock/releases/latest)** · Android 8.0 ke atas · 1,8 MB · [Donasi lewat Saweria](https://saweria.co/cahrur)
 
 <p>
   <img src="docs/screenshot-light.png" width="260" alt="Layar utama AdBlock, mode terang">
@@ -18,6 +18,7 @@ Pemblokir iklan untuk Android. Tanpa root, tanpa akun, tanpa server. Cukup satu 
 - **Daftar iklan diperbarui otomatis** setiap 3 hari lewat Wi-Fi.
 - **Izinkan domain** dengan sekali ketuk bila ada situs atau aplikasi yang bermasalah.
 - **Kecualikan aplikasi** tertentu, misalnya m-banking.
+- **DNS terenkripsi** (DNS over TLS) sebagai pilihan: Cloudflare, Google, atau Quad9.
 - **Menyala sendiri** setelah HP dinyalakan ulang.
 - **Situs resmi tetap terbuka**: dashboard seperti AdMob dan AdSense bisa diakses, server iklannya tetap diblokir.
 
@@ -50,7 +51,7 @@ Selain itu:
 flowchart LR
     A[Aplikasi / browser] -->|permintaan DNS| B[AdBlock di HP]
     B -->|domain iklan| C[Dijawab 0.0.0.0]
-    B -->|domain lain| D[DNS jaringan]
+    B -->|domain lain| D[DNS jaringan atau DNS terenkripsi]
     A -->|semua trafik lain| E[Internet]
 ```
 
@@ -66,8 +67,9 @@ Yang membuatnya ringan:
 
 - Tidak ada analitik, akun, atau server milik proyek ini.
 - Daftar domain yang baru diblokir hanya ada di memori dan hilang saat aplikasi berhenti. Yang disimpan hanya jumlahnya dan pengaturan Anda.
-- Domain yang tidak diblokir diteruskan ke DNS jaringan Anda. Bila DNS itu tidak menjawab, dipakai Cloudflare (`1.1.1.1`) atau Google (`8.8.8.8`).
-- Satu-satunya unduhan adalah daftar domain dari GitHub.
+- Domain yang tidak diblokir diteruskan ke DNS jaringan Anda. Bila DNS itu tidak menjawab, dipakai Cloudflare (`1.1.1.1`) atau Google (`8.8.8.8`). Jalur ini tidak terenkripsi, jadi operator atau pemilik Wi-Fi bisa melihat domain yang Anda buka.
+- Nyalakan **DNS terenkripsi** untuk menutup jalur itu. Yang melihat permintaan DNS Anda kemudian hanya penyedia yang Anda pilih. Bila penyedia tidak bisa dihubungi, aplikasi memberi peringatan dan tidak diam-diam kembali ke jalur biasa.
+- Satu-satunya unduhan adalah daftar domain dari GitHub, tanpa mengirim model HP atau versi Android.
 
 ## Build sendiri
 
@@ -114,7 +116,7 @@ Simpan keystore baik-baik. Tanpa kunci yang sama, versi baru tidak bisa dipasang
 | `data/`, `ui/` | Pengaturan, statistik, dan layar utama |
 | `app/src/main/assets/blocklist-extra.txt` | Domain iklan tambahan |
 | `app/src/main/assets/allowed-sites.txt` | Situs resmi yang tetap bisa dibuka |
-| `gradle.properties` | Alamat daftar domain dan DNS cadangan |
+| `gradle.properties` | Alamat daftar domain, pilihan DNS, dan link di aplikasi |
 
 ## Kontribusi
 
@@ -125,6 +127,10 @@ Laporan dan pull request diterima.
 
 Jalankan `./gradlew testDebugUnitTest lintRelease` sebelum mengirim pull request.
 
+## Dukung proyek ini
+
+AdBlock gratis dan tanpa iklan. Bila terbantu, Anda bisa [berdonasi lewat Saweria](https://saweria.co/cahrur).
+
 ## Kredit dan lisensi
 
 Daftar domain berasal dari [HaGeZi DNS Blocklists](https://github.com/hagezi/dns-blocklists) (Multi PRO, GPL-3.0). AdBlock dirilis dengan lisensi [GPL-3.0](LICENSE).
@@ -133,7 +139,7 @@ Proyek ini tidak berafiliasi dengan perusahaan iklan atau produk pemblokir iklan
 
 ## English
 
-AdBlock is a small (1.8 MB), open source ad blocker for Android 8.0+. It runs a local VPN that only receives DNS queries: ad and tracker domains get `0.0.0.0`, everything else goes to your network's own DNS. No root, no account, no analytics, and no traffic leaves your phone through a third-party tunnel.
+AdBlock is a small (1.8 MB), open source ad blocker for Android 8.0+. It runs a local VPN that only receives DNS queries: ad and tracker domains get `0.0.0.0`, everything else goes to your network's own DNS, or to an encrypted DNS provider (DoT) of your choice. No root, no account, no analytics, and no traffic leaves your phone through a third-party tunnel.
 
 It works across apps and browsers, but like any DNS-based blocker it cannot remove ads served from the same domain as the content, such as YouTube, Instagram, Facebook, or TikTok. The interface is currently in Indonesian.
 

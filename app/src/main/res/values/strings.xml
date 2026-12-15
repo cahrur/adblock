@@ -12,10 +12,16 @@
     <string name="private_dns_warning">DNS Pribadi aktif, jadi iklan belum terfilter. Ketuk untuk membuka pengaturan, lalu ubah DNS Pribadi ke Otomatis atau Nonaktif.</string>
     <string name="excluded_apps">Aplikasi yang dikecualikan</string>
     <string name="allowed_domains">Domain yang diizinkan</string>
+    <string name="encrypted_dns">DNS terenkripsi</string>
+    <string name="encrypted_dns_off">Nonaktif, ikuti jaringan</string>
+    <string name="encrypted_dns_warning">DNS terenkripsi tidak bisa dihubungi, jadi internet mungkin macet. Ketuk untuk memilih penyedia lain atau menonaktifkannya.</string>
     <string name="always_on">Selalu aktif (setelan VPN)</string>
     <string name="update_list">Perbarui daftar iklan</string>
     <string name="list_info">%1$s domain, dicek %2$s</string>
     <string name="list_info_bundled">%1$s domain, versi bawaan</string>
+    <string name="source_code">Kode sumber di GitHub</string>
+    <string name="donate">Donasi lewat Saweria</string>
+    <string name="no_browser">Tidak ada browser untuk membuka link ini.</string>
     <string name="recent">Baru diblokir</string>
     <string name="times">%1$d×</string>
     <string name="allow_message">Izinkan domain ini? Pakai bila ada aplikasi atau situs yang tidak berfungsi.</string>

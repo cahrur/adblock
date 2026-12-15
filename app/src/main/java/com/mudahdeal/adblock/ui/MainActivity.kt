@@ -6,6 +6,7 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -19,9 +20,11 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import com.mudahdeal.adblock.AdBlockApp
+import com.mudahdeal.adblock.BuildConfig
 import com.mudahdeal.adblock.R
 import com.mudahdeal.adblock.filter.BlocklistUpdateJob
 import com.mudahdeal.adblock.vpn.AdBlockVpnService
+import com.mudahdeal.adblock.vpn.EncryptedDnsServer
 import java.io.IOException
 import java.text.NumberFormat
 import kotlin.concurrent.thread
@@ -51,7 +54,11 @@ class MainActivity : Activity() {
         header.findViewById<View>(R.id.toggle).setOnClickListener { toggleProtection() }
         header.findViewById<View>(R.id.excluded_apps).setOnClickListener { showExcludedApps() }
         header.findViewById<View>(R.id.allowed_domains).setOnClickListener { showAllowedDomains() }
+        header.findViewById<View>(R.id.encrypted_dns).setOnClickListener { showEncryptedDns() }
+        header.findViewById<View>(R.id.encrypted_dns_warning).setOnClickListener { showEncryptedDns() }
         header.findViewById<View>(R.id.update_list).setOnClickListener { updateBlocklist() }
+        header.findViewById<View>(R.id.source_code).setOnClickListener { openLink(BuildConfig.REPOSITORY_URL) }
+        header.findViewById<View>(R.id.donate).setOnClickListener { openLink(BuildConfig.DONATE_URL) }
         header.findViewById<View>(R.id.always_on).setOnClickListener { openSettings(Settings.ACTION_VPN_SETTINGS) }
         header.findViewById<View>(R.id.private_dns_warning).setOnClickListener { openSettings(Settings.ACTION_WIRELESS_SETTINGS) }
         BlocklistUpdateJob.schedule(this)
@@ -109,7 +116,10 @@ class MainActivity : Activity() {
         showText(R.id.blocked_today, numberFormat.format(stats.today))
         showText(R.id.blocked_total, numberFormat.format(stats.total))
         showText(R.id.list_info, listInfo())
+        showText(R.id.encrypted_dns_info, app.settings.encryptedDns ?: getString(R.string.encrypted_dns_off))
         adapter.submit(stats.recent)
+        val isDnsFailing = active && AdBlockVpnService.isEncryptedDnsFailing
+        findViewById<View>(R.id.encrypted_dns_warning).visibility = if (isDnsFailing) View.VISIBLE else View.GONE
         findViewById<View>(R.id.private_dns_warning).visibility = if (isPrivateDnsForced()) View.VISIBLE else View.GONE
     }
 
@@ -138,6 +148,21 @@ class MainActivity : Activity() {
             .setTitle(domain)
             .setMessage(R.string.allow_message)
             .setPositiveButton(R.string.allow) { _, _ -> saveAllowedDomains(app.settings.allowedDomains + domain) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showEncryptedDns() {
+        val names = EncryptedDnsServer.ALL.map { it.name }
+        val labels = listOf(getString(R.string.encrypted_dns_off)) + names
+        AlertDialog.Builder(this)
+            .setTitle(R.string.encrypted_dns)
+            .setSingleChoiceItems(labels.toTypedArray(), names.indexOf(app.settings.encryptedDns) + 1) { dialog, index ->
+                app.settings.encryptedDns = names.getOrNull(index - 1)
+                reloadProtection()
+                render()
+                dialog.dismiss()
+            }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
@@ -209,6 +234,14 @@ class MainActivity : Activity() {
             startActivity(Intent(action))
         } catch (e: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun openLink(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (e: ActivityNotFoundException) {
+            toast(getString(R.string.no_browser))
         }
     }
 

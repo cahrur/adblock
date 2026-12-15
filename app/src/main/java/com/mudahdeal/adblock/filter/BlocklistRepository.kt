@@ -41,6 +41,8 @@ class BlocklistRepository(
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
+            // User-Agent bawaan Android memuat model HP dan versi sistem.
+            connection.setRequestProperty("User-Agent", USER_AGENT)
             settings.blocklistEtag?.let { connection.setRequestProperty("If-None-Match", it) }
             val status = connection.responseCode
             if (status != HttpURLConnection.HTTP_NOT_MODIFIED) {
@@ -72,5 +74,6 @@ class BlocklistRepository(
         const val EXTRA_LIST = "blocklist-extra.txt"
         const val MIN_DOMAINS = 10_000
         const val TIMEOUT_MS = 30_000
+        const val USER_AGENT = "AdBlock"
     }
 }

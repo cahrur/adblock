@@ -18,6 +18,11 @@ class Settings(context: Context) {
         get() = preferences.getStringSet("excluded_apps", null).orEmpty().toSet()
         set(value) = preferences.edit().putStringSet("excluded_apps", value).apply()
 
+    /** Nama penyedia DNS terenkripsi, atau null untuk memakai DNS jaringan. */
+    var encryptedDns: String?
+        get() = preferences.getString("encrypted_dns", null)
+        set(value) = preferences.edit().putString("encrypted_dns", value).apply()
+
     var blocklistEtag: String?
         get() = preferences.getString("blocklist_etag", null)
         set(value) = preferences.edit().putString("blocklist_etag", value).apply()
