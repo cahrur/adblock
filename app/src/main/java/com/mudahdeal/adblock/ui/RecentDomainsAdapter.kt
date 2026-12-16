@@ -27,14 +27,9 @@ class RecentDomainsAdapter(private val inflater: LayoutInflater) : BaseAdapter()
         val domain = domains[position]
         view.findViewById<TextView>(R.id.domain).text = domain.name
         view.findViewById<TextView>(R.id.count).text = view.context.getString(R.string.times, domain.count)
-        val label = when (domain.category) {
-            BlockCategory.GAMBLING -> R.string.label_gambling
-            BlockCategory.MALWARE -> R.string.label_malware
-            BlockCategory.ADS -> null
-        }
         view.findViewById<TextView>(R.id.category).apply {
-            visibility = if (label == null) View.GONE else View.VISIBLE
-            if (label != null) setText(label)
+            showIf(domain.category != BlockCategory.ADS)
+            setText(domain.category.label)
         }
         return view
     }

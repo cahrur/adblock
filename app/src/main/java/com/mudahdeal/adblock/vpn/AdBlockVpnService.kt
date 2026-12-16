@@ -78,7 +78,7 @@ class AdBlockVpnService : VpnService() {
         startForeground(NOTIFICATION_ID, createNotification())
         app.settings.isEnabled = true
         isActive = true
-        worker.execute(::restartTunnel)
+        worker.execute { restartTunnel(clearsDnsCache = true) }
         return START_STICKY
     }
 
@@ -105,18 +105,26 @@ class AdBlockVpnService : VpnService() {
         }
     }
 
-    private fun restartTunnel() {
+    /**
+     * Android memakai ulang jaringan VPN beserta cache DNS-nya bila konfigurasinya sama, sehingga situs yang
+     * baru dibuka tetap memakai jawaban lama. [clearsDnsCache] memaksa jaringan baru lewat konfigurasi perantara
+     * yang berbeda. Perpindahannya menyisakan celah puluhan milidetik, jadi hanya dipakai saat pengaturan berubah.
+     */
+    private fun restartTunnel(clearsDnsCache: Boolean) {
         try {
             app.blocklists.load()
         } catch (e: IOException) {
             Log.e(TAG, "Blocklist gagal dimuat", e)
         }
+        val needsBridge = clearsDnsCache && tunnel != null
+        val isReplaced = (!needsBridge || replaceTunnel(isBridge = true)) && replaceTunnel(isBridge = false)
+        if (!isReplaced) shutDown()
+    }
+
+    /** Membuat VPN baru lalu menutup yang lama; false bila Android menolak. */
+    private fun replaceTunnel(isBridge: Boolean): Boolean {
         val previous = tunnel
-        val descriptor = createTunnel()
-        if (descriptor == null) {
-            shutDown()
-            return
-        }
+        val descriptor = createTunnel(isBridge) ?: return false
         isEncryptedDnsFailing = false
         val newProxy = DnsProxy(
             tunnel = descriptor.fileDescriptor,
@@ -130,12 +138,13 @@ class AdBlockVpnService : VpnService() {
         newProxy.setServers(upstreamServers())
         // VPN lama ditutup paling akhir. Bila ditutup lebih dulu, HP sempat tanpa filter dan situs bisa lolos.
         previous?.close()
+        return true
     }
 
     /** Tanpa ini, proxy yang mati akan membuat seluruh HP kehilangan DNS. */
     private fun recoverTunnel() {
         try {
-            worker.schedule({ if (isActive) restartTunnel() }, RECOVERY_DELAY_SECONDS, TimeUnit.SECONDS)
+            worker.schedule({ if (isActive) restartTunnel(clearsDnsCache = false) }, RECOVERY_DELAY_SECONDS, TimeUnit.SECONDS)
         } catch (e: RejectedExecutionException) {
             Log.d(TAG, "Service sudah berhenti")
         }
@@ -146,7 +155,7 @@ class AdBlockVpnService : VpnService() {
         tunnel = null
     }
 
-    private fun createTunnel(): ParcelFileDescriptor? {
+    private fun createTunnel(isBridge: Boolean): ParcelFileDescriptor? {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
             .setMtu(DnsProxy.MTU)
@@ -157,6 +166,7 @@ class AdBlockVpnService : VpnService() {
             .allowFamily(AF_INET6)
             .setConfigureIntent(openAppIntent())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(false)
+        if (isBridge) builder.allowBypass()
         (app.settings.excludedApps + packageName).forEach { builder.exclude(it) }
         return try {
             builder.establish()

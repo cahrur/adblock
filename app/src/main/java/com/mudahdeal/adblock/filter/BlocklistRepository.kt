@@ -40,9 +40,12 @@ class BlocklistRepository(
         BlockCategory.entries.filter { filter.sizeOf(it) == 0 }.forEach(::openFromDisk)
     }
 
-    /** Menyalakan atau mematikan kategori. Daftar yang belum ada perlu diunduh lewat [update]. */
-    fun setEnabled(category: BlockCategory, isEnabled: Boolean) = synchronized(fileLock) {
-        settings.setCategoryEnabled(category, isEnabled)
+    /**
+     * Menyalakan atau mematikan kategori; [endTime] 0 berarti tanpa batas waktu.
+     * Daftar yang belum ada perlu diunduh lewat [update].
+     */
+    fun setEnabled(category: BlockCategory, isEnabled: Boolean, endTime: Long = 0) = synchronized(fileLock) {
+        settings.setCategoryEnabled(category, isEnabled, endTime)
         if (isEnabled) openFromDisk(category) else filter.setBlocklist(category, null)
     }
 
@@ -96,7 +99,7 @@ class BlocklistRepository(
         if (category == BlockCategory.ADS) context.assets.open(EXTRA_LIST).use(compiler::add)
         compiler.writeTo(temporary)
         // Bila ditolak, daftar lama tetap dipakai.
-        validator.validate(Blocklist.open(temporary))
+        validator.validate(Blocklist.open(temporary), category)
         return temporary
     }
 
@@ -107,7 +110,7 @@ class BlocklistRepository(
 
     private fun openFromDisk(category: BlockCategory) {
         if (settings.isCategoryEnabled(category) && isUsable(category)) {
-            filter.setBlocklist(category, Blocklist.open(fileOf(category)))
+            filter.setBlocklist(category, Blocklist.open(fileOf(category)), settings.endTimeOf(category))
         }
     }
 
@@ -118,7 +121,7 @@ class BlocklistRepository(
     }
 
     private fun isUsable(category: BlockCategory) =
-        fileOf(category).length() >= BlocklistValidator.MIN_DOMAINS * Long.SIZE_BYTES
+        fileOf(category).length() >= category.minDomains.toLong() * Long.SIZE_BYTES
 
     private fun fileOf(category: BlockCategory) = File(context.filesDir, "${category.key}.bin")
 

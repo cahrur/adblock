@@ -9,4 +9,6 @@
     <color name="inactive">#4C5751</color>
     <color name="warning_background">#3D2E10</color>
     <color name="warning_text">#FFD992</color>
+    <color name="divider">#232B26</color>
+    <color name="error">#F2B8B5</color>
 </resources>

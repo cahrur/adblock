@@ -9,17 +9,20 @@ class BlockStats(context: Context) {
     private val preferences = context.getSharedPreferences("stats", Context.MODE_PRIVATE)
     private val recentDomains = LinkedHashMap<String, RecentDomain>()
     private var day = preferences.getLong("day", 0)
-    private var todayCount = preferences.getInt("today", 0)
+    private val todayCounts = IntArray(BlockCategory.entries.size) { preferences.getInt(keyOf(BlockCategory.entries[it]), 0) }
     private var totalCount = preferences.getLong("total", 0)
     private var savedAt = 0L
 
-    data class Snapshot(val today: Int, val total: Long, val recent: List<RecentDomain>)
+    class Snapshot(val todayByCategory: Map<BlockCategory, Int>, val total: Long, val recent: List<RecentDomain>) {
+        val today get() = todayByCategory.values.sum()
+    }
+
     data class RecentDomain(val name: String, val category: BlockCategory, val count: Int)
 
     @Synchronized
     fun recordBlocked(domain: String, category: BlockCategory) {
         startNewDayIfNeeded()
-        todayCount++
+        todayCounts[category.ordinal]++
         totalCount++
         val previousCount = recentDomains.remove(domain)?.count ?: 0
         recentDomains[domain] = RecentDomain(domain, category, previousCount + 1)
@@ -30,21 +33,26 @@ class BlockStats(context: Context) {
     @Synchronized
     fun snapshot(): Snapshot {
         startNewDayIfNeeded()
-        return Snapshot(todayCount, totalCount, recentDomains.values.reversed())
+        return Snapshot(BlockCategory.entries.associateWith { todayCounts[it.ordinal] }, totalCount, recentDomains.values.reversed())
     }
 
     @Synchronized
     fun save() {
         savedAt = System.currentTimeMillis()
-        preferences.edit().putLong("day", day).putInt("today", todayCount).putLong("total", totalCount).apply()
+        val editor = preferences.edit().putLong("day", day).putLong("total", totalCount)
+        BlockCategory.entries.forEach { editor.putInt(keyOf(it), todayCounts[it.ordinal]) }
+        editor.apply()
     }
 
     private fun startNewDayIfNeeded() {
         val today = LocalDate.now().toEpochDay()
         if (today == day) return
         day = today
-        todayCount = 0
+        todayCounts.fill(0)
     }
+
+    // Kunci "today" dari versi lama dipakai kategori iklan supaya hitungan hari ini tidak hilang saat pembaruan.
+    private fun keyOf(category: BlockCategory) = if (category == BlockCategory.ADS) "today" else "today_${category.key}"
 
     private companion object {
         const val MAX_RECENT = 100

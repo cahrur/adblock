@@ -10,4 +10,6 @@
     <color name="warning_background">#FFF1D6</color>
     <color name="warning_text">#6B4300</color>
     <color name="launcher_background">#12804A</color>
+    <color name="divider">#DFE4E0</color>
+    <color name="error">#B3261E</color>
 </resources>

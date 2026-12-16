@@ -25,10 +25,19 @@ class Settings(context: Context) {
         set(value) = preferences.edit().putString("encrypted_dns", value).apply()
 
     fun isCategoryEnabled(category: BlockCategory) =
-        !category.isOptional || preferences.getBoolean("${category.key}_enabled", category.isOnByDefault)
+        !category.isOptional ||
+            preferences.getBoolean("${category.key}_enabled", category.isOnByDefault) && !hasEnded(category)
 
-    fun setCategoryEnabled(category: BlockCategory, isEnabled: Boolean) =
-        preferences.edit().putBoolean("${category.key}_enabled", isEnabled).apply()
+    fun setCategoryEnabled(category: BlockCategory, isEnabled: Boolean, endTime: Long) = preferences.edit()
+        .putBoolean("${category.key}_enabled", isEnabled)
+        .putLong("${category.key}_end_time", endTime)
+        .apply()
+
+    /** Waktu kategori ini mati sendiri, atau 0 bila tanpa batas. */
+    fun endTimeOf(category: BlockCategory): Long = preferences.getLong("${category.key}_end_time", 0)
+
+    private fun hasEnded(category: BlockCategory) =
+        endTimeOf(category).let { it != 0L && System.currentTimeMillis() >= it }
 
     fun etagOf(category: BlockCategory): String? = preferences.getString("${category.key}_etag", null)
 

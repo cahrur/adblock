@@ -1,6 +1,6 @@
 # AdBlock
 
-Pemblokir iklan, judi online, dan situs berbahaya untuk Android. Tanpa root, tanpa akun, tanpa server. Cukup satu tombol.
+Pemblokir iklan, judi online, situs dewasa, dan situs berbahaya untuk Android. Tanpa root, tanpa akun, tanpa server. Cukup satu tombol.
 
 *Lightweight, no-root, system-wide ad blocker for Android. [English summary](#english) below.*
 
@@ -8,6 +8,7 @@ Pemblokir iklan, judi online, dan situs berbahaya untuk Android. Tanpa root, tan
 
 <p>
   <img src="docs/screenshot-light.png" width="260" alt="Layar utama AdBlock, mode terang">
+  <img src="docs/screenshot-report.png" width="260" alt="Laporan jumlah yang diblokir per jenis">
   <img src="docs/screenshot-dark.png" width="260" alt="Layar utama AdBlock, mode gelap">
 </p>
 
@@ -16,8 +17,13 @@ Pemblokir iklan, judi online, dan situs berbahaya untuk Android. Tanpa root, tan
 - **Berlaku untuk semua aplikasi dan browser**: AdMob, Google Ads, Unity Ads, AppLovin, Meta Audience Network, dan ratusan ribu domain iklan serta pelacak lain.
 - **Blokir judi online** (opsional): lebih dari 700 ribu situs judi dan slot. Daftarnya diunduh saat dinyalakan, sekitar 3 MB.
 - **Blokir situs berbahaya**: lebih dari 270 ribu situs penipuan, phishing, dan malware. Menyala sejak awal dan bisa dimatikan.
-- **Ringan**: RAM sekitar 8 MB di latar belakang (sekitar 38 MB setelah layarnya dibuka, dengan semua kategori menyala), dan CPU tidak terpakai saat HP menganggur. Diukur di emulator Android 14.
-- **Daftar diperbarui otomatis** lewat Wi-Fi: situs berbahaya setiap hari, iklan dan judi setiap 3 hari.
+- **Blokir situs dewasa** (opsional): sekitar 100 ribu situs pornografi dan kencan.
+- **Mode fokus**: blokir Instagram, TikTok, Facebook, X, dan media sosial lain selama 30 menit sampai 4 jam, atau sampai dimatikan. WhatsApp tetap jalan.
+- **Pelacak bawaan HP** Xiaomi, Oppo, Vivo, dan Samsung ikut diblokir.
+- **Kunci PIN** (opsional): PIN diminta sebelum blokir dimatikan atau dilonggarkan.
+- **Laporan** jumlah yang diblokir hari ini per jenis.
+- **Ringan**: RAM sekitar 6 MB di latar belakang (30 sampai 40 MB setelah layarnya dibuka) dengan semua kategori menyala, dan CPU tidak terpakai saat HP menganggur. Diukur di emulator Android 14.
+- **Daftar diperbarui otomatis** lewat Wi-Fi: situs berbahaya setiap hari, daftar lain setiap 3 hari.
 - **Izinkan domain** dengan sekali ketuk bila ada situs atau aplikasi yang bermasalah.
 - **Kecualikan aplikasi** tertentu, misalnya m-banking.
 - **DNS terenkripsi** (DNS over TLS) sebagai pilihan: Cloudflare, Google, atau Quad9.
@@ -43,6 +49,8 @@ AdBlock bekerja di tingkat domain. Iklan yang dikirim dari server yang sama deng
 Selain itu:
 
 - Situs judi dan penipuan baru bermunculan setiap hari, jadi sebagian bisa lolos sebelum masuk daftar. Tetap berhati-hati.
+- Gambar dan video dewasa di hasil pencarian atau media sosial tetap bisa muncul.
+- Kunci PIN tidak mencegah aplikasi dihapus atau VPN diputus dari setelan Android. Bila PIN lupa, aplikasi harus dipasang ulang.
 - Ruang kosong bekas iklan kadang masih terlihat di situs web.
 - Iklan berhadiah di game ikut tidak muncul, jadi hadiahnya tidak bisa diambil.
 - Android hanya mengizinkan satu VPN aktif, jadi AdBlock tidak bisa dipakai bersamaan dengan VPN lain.
@@ -53,7 +61,7 @@ Selain itu:
 ```mermaid
 flowchart LR
     A[Aplikasi / browser] -->|permintaan DNS| B[AdBlock di HP]
-    B -->|iklan, judi, situs berbahaya| C[Dijawab 0.0.0.0]
+    B -->|domain di daftar blokir| C[Dijawab 0.0.0.0]
     B -->|domain lain| D[DNS jaringan atau DNS terenkripsi]
     A -->|semua trafik lain| E[Internet]
 ```
@@ -72,6 +80,7 @@ Yang membuatnya ringan:
 - Daftar domain yang baru diblokir hanya ada di memori dan hilang saat aplikasi berhenti. Yang disimpan hanya jumlahnya dan pengaturan Anda.
 - Domain yang tidak diblokir diteruskan ke DNS jaringan Anda. Bila DNS itu tidak menjawab, dipakai Cloudflare (`1.1.1.1`) atau Google (`8.8.8.8`). Jalur ini tidak terenkripsi, jadi operator atau pemilik Wi-Fi bisa melihat domain yang Anda buka.
 - Nyalakan **DNS terenkripsi** untuk menutup jalur itu. Yang melihat permintaan DNS Anda kemudian hanya penyedia yang Anda pilih. Bila penyedia tidak bisa dihubungi, aplikasi memberi peringatan dan tidak diam-diam kembali ke jalur biasa.
+- PIN disimpan sebagai hash di HP Anda, tidak pernah dikirim.
 - Satu-satunya unduhan adalah daftar domain dari GitHub, tanpa mengirim model HP atau versi Android.
 
 ## Keamanan daftar domain
@@ -127,10 +136,11 @@ Simpan keystore baik-baik. Tanpa kunci yang sama, versi baru tidak bisa dipasang
 | `dns/` | Membaca dan menulis paket IPv4, UDP, dan DNS |
 | `filter/` | Blocklist: kompilasi, pencarian, pembaruan |
 | `vpn/` | Service VPN dan proxy DNS |
-| `data/`, `ui/` | Pengaturan, statistik, dan layar utama |
+| `security/` | Kunci PIN |
+| `data/`, `ui/` | Pengaturan, statistik, dan layar |
 | `app/src/main/assets/blocklist-extra.txt` | Domain iklan tambahan |
 | `app/src/main/assets/allowed-sites.txt` | Situs resmi yang tetap bisa dibuka |
-| `app/src/main/assets/list-exceptions.txt` | Situs yang salah masuk daftar judi atau situs berbahaya |
+| `app/src/main/assets/list-exceptions.txt` | Situs umum yang salah masuk daftar selain iklan |
 | `app/src/main/assets/essential-domains.txt` | Layanan penting yang tidak boleh diblokir oleh daftar unduhan |
 | `gradle.properties` | Alamat daftar domain, pilihan DNS, dan link di aplikasi |
 
@@ -149,7 +159,7 @@ AdBlock gratis dan tanpa iklan. Bila terbantu, Anda bisa [berdonasi lewat Saweri
 
 ## Kredit dan lisensi
 
-Daftar domain berasal dari [HaGeZi DNS Blocklists](https://github.com/hagezi/dns-blocklists) (Multi PRO, Gambling, dan Threat Intelligence Feeds Medium, GPL-3.0). AdBlock dirilis dengan lisensi [GPL-3.0](LICENSE).
+Daftar domain berasal dari [HaGeZi DNS Blocklists](https://github.com/hagezi/dns-blocklists) (Multi PRO, Gambling, NSFW, Social, dan Threat Intelligence Feeds Medium, GPL-3.0). AdBlock dirilis dengan lisensi [GPL-3.0](LICENSE).
 
 Proyek ini tidak berafiliasi dengan perusahaan iklan atau produk pemblokir iklan lain yang bernama serupa.
 
@@ -157,7 +167,7 @@ Proyek ini tidak berafiliasi dengan perusahaan iklan atau produk pemblokir iklan
 
 AdBlock is a small (1.8 MB), open source ad blocker for Android 8.0+. It runs a local VPN that only receives DNS queries: ad and tracker domains get `0.0.0.0`, everything else goes to your network's own DNS, or to an encrypted DNS provider (DoT) of your choice. No root, no account, no analytics, and no traffic leaves your phone through a third-party tunnel.
 
-Online gambling sites (optional) and scam, phishing, and malware sites (on by default) can be blocked too.
+Scam, phishing, and malware sites are blocked by default. Gambling sites, adult sites, and social media (focus mode with a timer) are optional, and a PIN can lock the settings.
 
 It works across apps and browsers, but like any DNS-based blocker it cannot remove ads served from the same domain as the content, such as YouTube, Instagram, Facebook, or TikTok. The interface is currently in Indonesian.
 

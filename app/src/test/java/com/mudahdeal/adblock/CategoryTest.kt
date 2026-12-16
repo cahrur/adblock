@@ -3,13 +3,16 @@ package com.mudahdeal.adblock
 import com.mudahdeal.adblock.filter.BlockCategory
 import com.mudahdeal.adblock.filter.Blocklist
 import com.mudahdeal.adblock.filter.BlocklistCompiler
+import com.mudahdeal.adblock.filter.BlocklistValidator
 import com.mudahdeal.adblock.filter.DomainFilter
 import com.mudahdeal.adblock.filter.ListExceptions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.IOException
 
 class CategoryTest {
     @get:Rule
@@ -56,5 +59,24 @@ class CategoryTest {
         assertEquals(BlockCategory.MALWARE, filter.categoryOf("login.kampus.ac.id"))
         assertEquals(BlockCategory.MALWARE, filter.categoryOf("go.id.evil.com"))
         assertEquals(BlockCategory.MALWARE, filter.categoryOf("slot.com"))
+    }
+
+    @Test
+    fun focusModeEndsOnTime() {
+        var now = 1_000L
+        val filter = DomainFilter(clock = { now })
+        filter.setBlocklist(BlockCategory.SOCIAL, blocklistOf("social.com"), endTime = 2_000)
+        assertEquals(BlockCategory.SOCIAL, filter.categoryOf("www.social.com"))
+        now = 2_000
+        assertNull(filter.categoryOf("www.social.com"))
+    }
+
+    @Test
+    fun onlySocialListMayBlockSocialNetworks() {
+        val text = (1..10_000).joinToString("\n") { "site$it.com" } + "\nfacebook.com"
+        val validator = BlocklistValidator(listOf("www.facebook.com", "www.bank.co.id"))
+        validator.validate(blocklistOf(text), BlockCategory.SOCIAL)
+        assertThrows(IOException::class.java) { validator.validate(blocklistOf(text), BlockCategory.ADULT) }
+        assertThrows(IOException::class.java) { validator.validate(blocklistOf("$text\nbank.co.id"), BlockCategory.SOCIAL) }
     }
 }

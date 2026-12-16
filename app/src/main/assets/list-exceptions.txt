@@ -1,5 +1,6 @@
-# Situs berita dan skor olahraga yang ada di daftar judi karena memuat info taruhan. Entri ini dilewati
-# saat daftar judi dan situs berbahaya diproses.
+# Situs umum yang ikut masuk daftar selain iklan. Entri ini dilewati saat daftar itu diproses.
+
+# Berita dan skor olahraga di daftar judi, karena memuat info taruhan.
 365scores.com
 aiscore.com
 cryptonews.com
@@ -13,3 +14,18 @@ mundodeportivo.com
 resultados-futbol.com
 sportarena.com
 sportingnews.com
+
+# Bukan situs pornografi: toko, buku, kalender kesehatan, dan layanan umum di daftar situs dewasa.
+blogspot.ru
+cafepress.com
+cdreader.com
+character.ai
+dramaboxdb.com
+gamersky.com
+hmv.co.jp
+jalbum.net
+nicovideo.jp
+novelping.com
+period-calendar.com
+suruga-ya.jp
+yanmaga.jp

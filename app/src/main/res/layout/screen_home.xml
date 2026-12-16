@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screen_home"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:paddingBottom="24dp">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <ImageButton
+        android:id="@+id/toggle"
+        android:layout_width="136dp"
+        android:layout_height="136dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="32dp"
+        android:background="@drawable/bg_toggle"
+        android:contentDescription="@string/turn_on"
+        android:padding="36dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_shield" />
+
+    <TextView
+        android:id="@+id/status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:paddingHorizontal="20dp"
+        android:textColor="@color/text"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/private_dns_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_warning"
+        android:padding="16dp"
+        android:text="@string/private_dns_warning"
+        android:textColor="@color/warning_text"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/encrypted_dns_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_warning"
+        android:padding="16dp"
+        android:text="@string/encrypted_dns_warning"
+        android:textColor="@color/warning_text"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/today_summary"
+        style="@style/Caption"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="4dp" />
+
+    <TextView style="@style/Section" android:text="@string/what_is_blocked" />
+
+    <LinearLayout style="@style/RowWithInfo" android:background="@null">
+        <TextView style="@style/RowTitle" android:text="@string/block_ads" />
+        <TextView style="@style/Caption" android:text="@string/block_ads_info" />
+    </LinearLayout>
+
+    <include android:id="@+id/malware" layout="@layout/row_protection" />
+    <include android:id="@+id/gambling" layout="@layout/row_protection" />
+    <include android:id="@+id/adult" layout="@layout/row_protection" />
+    <include android:id="@+id/social" layout="@layout/row_protection" />
+</LinearLayout>
+</ScrollView>

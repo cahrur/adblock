@@ -16,3 +16,6 @@ adsafeprotected.com
 dotomi.com
 everesttech.net
 rtb.mx
+nmetrics.samsung.com
+nmetrics.samsungmobile.com
+smetrics.samsung.com
