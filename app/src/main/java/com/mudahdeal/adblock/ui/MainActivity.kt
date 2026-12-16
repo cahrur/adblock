@@ -17,11 +17,14 @@ import android.text.format.DateUtils
 import android.view.View
 import android.widget.ImageButton
 import android.widget.ListView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.mudahdeal.adblock.AdBlockApp
 import com.mudahdeal.adblock.BuildConfig
 import com.mudahdeal.adblock.R
+import com.mudahdeal.adblock.data.BlockStats.RecentDomain
+import com.mudahdeal.adblock.filter.BlockCategory
 import com.mudahdeal.adblock.filter.BlocklistUpdateJob
 import com.mudahdeal.adblock.vpn.AdBlockVpnService
 import com.mudahdeal.adblock.vpn.EncryptedDnsServer
@@ -30,10 +33,19 @@ import java.text.NumberFormat
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
+    private class ProtectionRow(val viewId: Int, val title: Int, val offInfo: Int)
+
     private val app get() = application as AdBlockApp
     private val handler = Handler(Looper.getMainLooper())
     private val numberFormat = NumberFormat.getIntegerInstance()
     private val adapter by lazy { RecentDomainsAdapter(layoutInflater) }
+    private val protectionRows = mapOf(
+        BlockCategory.GAMBLING to ProtectionRow(R.id.gambling, R.string.block_gambling, R.string.gambling_off),
+        BlockCategory.MALWARE to ProtectionRow(R.id.malware, R.string.block_malware, R.string.malware_off),
+    )
+
+    @Volatile
+    private var isUpdating = false
     private val refreshTask = object : Runnable {
         override fun run() {
             render()
@@ -49,7 +61,7 @@ class MainActivity : Activity() {
         list.addHeaderView(header, null, false)
         list.adapter = adapter
         list.setOnItemClickListener { _, _, position, _ ->
-            adapter.getItem(position - list.headerViewsCount).let { confirmAllow(it.name) }
+            confirmAllow(adapter.getItem(position - list.headerViewsCount))
         }
         header.findViewById<View>(R.id.toggle).setOnClickListener { toggleProtection() }
         header.findViewById<View>(R.id.excluded_apps).setOnClickListener { showExcludedApps() }
@@ -61,6 +73,7 @@ class MainActivity : Activity() {
         header.findViewById<View>(R.id.donate).setOnClickListener { openLink(BuildConfig.DONATE_URL) }
         header.findViewById<View>(R.id.always_on).setOnClickListener { openSettings(Settings.ACTION_VPN_SETTINGS) }
         header.findViewById<View>(R.id.private_dns_warning).setOnClickListener { openSettings(Settings.ACTION_WIRELESS_SETTINGS) }
+        setUpProtectionRows(header)
         BlocklistUpdateJob.schedule(this)
         thread(name = "blocklist-load") { loadBlocklist() }
     }
@@ -83,9 +96,54 @@ class MainActivity : Activity() {
     private fun loadBlocklist() {
         try {
             app.blocklists.load()
+            if (app.settings.isCategoryEnabled(BlockCategory.MALWARE) && app.filter.sizeOf(BlockCategory.MALWARE) == 0) {
+                downloadList(BlockCategory.MALWARE)
+            }
         } catch (e: IOException) {
             runOnUiThread { toast(getString(R.string.list_load_failed)) }
         }
+    }
+
+    private fun setUpProtectionRows(header: View) = protectionRows.forEach { (category, row) ->
+        header.findViewById<View>(row.viewId).findViewById<Switch>(R.id.protection_switch).apply {
+            setText(row.title)
+            // Kedua baris memakai layout yang sama, jadi status bawaan Android akan tertukar saat layar dibuat ulang.
+            isSaveEnabled = false
+            setOnClickListener { setCategoryEnabled(category, isChecked) }
+        }
+    }
+
+    private fun setCategoryEnabled(category: BlockCategory, isEnabled: Boolean) {
+        thread(name = "blocklist-toggle") {
+            app.blocklists.setEnabled(category, isEnabled)
+            if (isEnabled && app.filter.sizeOf(category) == 0) downloadList(category)
+            runOnUiThread { reloadProtection() }
+        }
+    }
+
+    private fun downloadList(category: BlockCategory) {
+        isUpdating = true
+        try {
+            app.blocklists.update(category)
+        } catch (e: IOException) {
+            runOnUiThread { toast(getString(R.string.list_update_failed)) }
+        } finally {
+            isUpdating = false
+        }
+    }
+
+    private fun renderProtectionRows() = protectionRows.forEach { (category, row) ->
+        val view = findViewById<View>(row.viewId)
+        val isEnabled = app.settings.isCategoryEnabled(category)
+        val size = app.filter.sizeOf(category)
+        view.findViewById<Switch>(R.id.protection_switch).let { if (it.isChecked != isEnabled) it.isChecked = isEnabled }
+        val info = when {
+            !isEnabled -> getString(row.offInfo)
+            size > 0 -> getString(R.string.protection_on, numberFormat.format(size))
+            isUpdating -> getString(R.string.protection_downloading)
+            else -> getString(R.string.protection_missing)
+        }
+        view.findViewById<TextView>(R.id.protection_info).let { if (it.text.toString() != info) it.text = info }
     }
 
     private fun toggleProtection() {
@@ -116,6 +174,7 @@ class MainActivity : Activity() {
         showText(R.id.blocked_today, numberFormat.format(stats.today))
         showText(R.id.blocked_total, numberFormat.format(stats.total))
         showText(R.id.list_info, listInfo())
+        renderProtectionRows()
         showText(R.id.encrypted_dns_info, app.settings.encryptedDns ?: getString(R.string.encrypted_dns_off))
         adapter.submit(stats.recent)
         val isDnsFailing = active && AdBlockVpnService.isEncryptedDnsFailing
@@ -130,8 +189,8 @@ class MainActivity : Activity() {
     }
 
     private fun listInfo(): String {
-        val count = numberFormat.format(app.filter.blocklist.size)
-        val updatedAt = app.settings.blocklistUpdatedAt
+        val count = numberFormat.format(app.filter.size)
+        val updatedAt = app.settings.updatedAt(BlockCategory.ADS)
         if (updatedAt == 0L) return getString(R.string.list_info_bundled, count)
         return getString(R.string.list_info, count, DateUtils.getRelativeTimeSpanString(updatedAt))
     }
@@ -143,11 +202,12 @@ class MainActivity : Activity() {
         return connectivity.getLinkProperties(connectivity.activeNetwork)?.privateDnsServerName != null
     }
 
-    private fun confirmAllow(domain: String) {
+    private fun confirmAllow(domain: RecentDomain) {
+        val isDangerous = domain.category == BlockCategory.MALWARE
         AlertDialog.Builder(this)
-            .setTitle(domain)
-            .setMessage(R.string.allow_message)
-            .setPositiveButton(R.string.allow) { _, _ -> saveAllowedDomains(app.settings.allowedDomains + domain) }
+            .setTitle(domain.name)
+            .setMessage(if (isDangerous) R.string.allow_malware_message else R.string.allow_message)
+            .setPositiveButton(R.string.allow) { _, _ -> saveAllowedDomains(app.settings.allowedDomains + domain.name) }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
@@ -221,7 +281,7 @@ class MainActivity : Activity() {
         toast(getString(R.string.list_updating))
         thread(name = "blocklist-update") {
             val message = try {
-                if (app.blocklists.update()) R.string.list_updated else R.string.list_current
+                if (app.blocklists.updateAll(onlyStale = false)) R.string.list_updated else R.string.list_current
             } catch (e: IOException) {
                 R.string.list_update_failed
             }

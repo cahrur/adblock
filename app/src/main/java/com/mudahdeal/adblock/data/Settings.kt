@@ -1,6 +1,7 @@
 package com.mudahdeal.adblock.data
 
 import android.content.Context
+import com.mudahdeal.adblock.filter.BlockCategory
 
 /** Pengaturan pengguna yang tersimpan di perangkat. */
 class Settings(context: Context) {
@@ -23,13 +24,20 @@ class Settings(context: Context) {
         get() = preferences.getString("encrypted_dns", null)
         set(value) = preferences.edit().putString("encrypted_dns", value).apply()
 
-    var blocklistEtag: String?
-        get() = preferences.getString("blocklist_etag", null)
-        set(value) = preferences.edit().putString("blocklist_etag", value).apply()
+    fun isCategoryEnabled(category: BlockCategory) =
+        !category.isOptional || preferences.getBoolean("${category.key}_enabled", category.isOnByDefault)
 
-    var blocklistUpdatedAt: Long
-        get() = preferences.getLong("blocklist_updated_at", 0)
-        set(value) = preferences.edit().putLong("blocklist_updated_at", value).apply()
+    fun setCategoryEnabled(category: BlockCategory, isEnabled: Boolean) =
+        preferences.edit().putBoolean("${category.key}_enabled", isEnabled).apply()
+
+    fun etagOf(category: BlockCategory): String? = preferences.getString("${category.key}_etag", null)
+
+    fun updatedAt(category: BlockCategory): Long = preferences.getLong("${category.key}_updated_at", 0)
+
+    fun rememberDownload(category: BlockCategory, etag: String?, time: Long) =
+        preferences.edit().putString("${category.key}_etag", etag).putLong("${category.key}_updated_at", time).apply()
+
+    fun forgetDownload(category: BlockCategory) = rememberDownload(category, null, 0)
 
     /** Waktu pemasangan APK yang daftar bawaannya sudah diproses. */
     var blocklistInstallTime: Long

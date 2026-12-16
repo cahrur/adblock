@@ -17,7 +17,7 @@ class BlocklistUpdateJob : JobService() {
     override fun onStartJob(parameters: JobParameters): Boolean {
         thread(name = "blocklist-update") {
             val failed = try {
-                (application as AdBlockApp).blocklists.update()
+                (application as AdBlockApp).blocklists.updateAll(onlyStale = true)
                 false
             } catch (e: IOException) {
                 Log.w(TAG, "Pembaruan blocklist gagal", e)
@@ -33,14 +33,15 @@ class BlocklistUpdateJob : JobService() {
     companion object {
         private const val TAG = "BlocklistUpdateJob"
         private const val JOB_ID = 1
-        private const val INTERVAL_DAYS = 3L
+        private const val INTERVAL_DAYS = 1L
 
         fun schedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            if (scheduler.getPendingJob(JOB_ID) != null) return
+            val interval = TimeUnit.DAYS.toMillis(INTERVAL_DAYS)
+            if (scheduler.getPendingJob(JOB_ID)?.intervalMillis == interval) return
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, BlocklistUpdateJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
-                .setPeriodic(TimeUnit.DAYS.toMillis(INTERVAL_DAYS))
+                .setPeriodic(interval)
                 .setPersisted(true)
                 .build()
             scheduler.schedule(job)

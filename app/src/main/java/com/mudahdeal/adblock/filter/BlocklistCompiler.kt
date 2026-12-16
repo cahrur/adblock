@@ -10,7 +10,7 @@ import java.io.InputStream
  * Mengubah daftar domain (satu per baris, '#' untuk komentar) menjadi file hash terurut.
  * Isi daftar hanya dibaca sebagai teks; baris yang bukan domain dibuang dan tidak ada yang dijalankan.
  */
-class BlocklistCompiler {
+class BlocklistCompiler(private val exceptions: ListExceptions? = null) {
     private var hashes = LongArray(INITIAL_CAPACITY)
     private var count = 0
     private val line = ByteArray(MAX_LINE_LENGTH)
@@ -56,8 +56,10 @@ class BlocklistCompiler {
     private fun addLine(rawLength: Int) {
         val length = if (rawLength in 1..MAX_LINE_LENGTH && line[rawLength - 1] == CARRIAGE_RETURN) rawLength - 1 else rawLength
         if (!isDomain(length)) return
+        val hash = DomainHash.of(line, 0, length)
+        if (exceptions?.contains(line, length, hash) == true) return
         if (count == hashes.size) hashes = hashes.copyOf(count * 2)
-        hashes[count++] = DomainHash.of(line, 0, length)
+        hashes[count++] = hash
     }
 
     /** Menolak komentar dan isi non-domain, misalnya halaman login Wi-Fi yang ikut terunduh. */

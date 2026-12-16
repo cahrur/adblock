@@ -36,11 +36,8 @@ class AdBlockVpnService : VpnService() {
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
     private val fallbackServers by lazy { BuildConfig.FALLBACK_DNS.split(',').map(InetAddress::getByName) }
 
-    private var tunnel: ParcelFileDescriptor? = null
-    private var proxyThread: Thread? = null
-
     @Volatile
-    private var proxy: DnsProxy? = null
+    private var tunnel: Tunnel? = null
 
     @Volatile
     private var networkServers: List<InetAddress> = emptyList()
@@ -51,7 +48,7 @@ class AdBlockVpnService : VpnService() {
             if (network == currentNetwork && properties.dnsServers == networkServers) return
             currentNetwork = network
             networkServers = properties.dnsServers
-            proxy?.setServers(upstreamServers())
+            tunnel?.proxy?.setServers(upstreamServers())
         }
     }
 
@@ -114,13 +111,12 @@ class AdBlockVpnService : VpnService() {
         } catch (e: IOException) {
             Log.e(TAG, "Blocklist gagal dimuat", e)
         }
-        closeTunnel()
+        val previous = tunnel
         val descriptor = createTunnel()
         if (descriptor == null) {
             shutDown()
             return
         }
-        tunnel = descriptor
         isEncryptedDnsFailing = false
         val newProxy = DnsProxy(
             tunnel = descriptor.fileDescriptor,
@@ -130,9 +126,10 @@ class AdBlockVpnService : VpnService() {
             encryptedServer = EncryptedDnsServer.byName(app.settings.encryptedDns),
             onEncryptedHealthChanged = { isHealthy -> isEncryptedDnsFailing = !isHealthy },
         )
-        proxy = newProxy
+        tunnel = Tunnel(descriptor, newProxy)
         newProxy.setServers(upstreamServers())
-        proxyThread = Thread(newProxy, "dns-proxy").apply { start() }
+        // VPN lama ditutup paling akhir. Bila ditutup lebih dulu, HP sempat tanpa filter dan situs bisa lolos.
+        previous?.close()
     }
 
     /** Tanpa ini, proxy yang mati akan membuat seluruh HP kehilangan DNS. */
@@ -145,10 +142,6 @@ class AdBlockVpnService : VpnService() {
     }
 
     private fun closeTunnel() {
-        proxy?.stop()
-        proxyThread?.join()
-        proxy = null
-        proxyThread = null
         tunnel?.close()
         tunnel = null
     }

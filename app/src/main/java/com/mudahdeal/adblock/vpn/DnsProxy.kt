@@ -10,6 +10,7 @@ import android.util.Log
 import com.mudahdeal.adblock.dns.DnsMessage
 import com.mudahdeal.adblock.dns.DnsQuestion
 import com.mudahdeal.adblock.dns.UdpPacket
+import com.mudahdeal.adblock.filter.BlockCategory
 import com.mudahdeal.adblock.filter.DomainFilter
 import com.mudahdeal.adblock.filter.DomainHash
 import java.io.FileDescriptor
@@ -28,7 +29,7 @@ import java.util.concurrent.TimeUnit
 class DnsProxy(
     private val tunnel: FileDescriptor,
     private val filter: DomainFilter,
-    private val onBlocked: (String) -> Unit,
+    private val onBlocked: (String, BlockCategory) -> Unit,
     private val onFailure: () -> Unit,
     encryptedServer: EncryptedDnsServer? = null,
     onEncryptedHealthChanged: (Boolean) -> Unit = {},
@@ -116,20 +117,21 @@ class DnsProxy(
         val payloadOffset = UdpPacket.dnsPayloadOffset(packet, length)
         if (payloadOffset < 0 || !question.parse(packet, payloadOffset, length - payloadOffset)) return
         if (DnsMessage.isResponse(packet, payloadOffset)) return
-        if (filter.isBlocked(question.name, question.nameLength)) {
-            replyBlocked(payloadOffset)
+        val category = filter.match(question.name, question.nameLength)
+        if (category != null) {
+            replyBlocked(payloadOffset, category)
         } else {
             forward(payloadOffset, length - payloadOffset)
         }
     }
 
-    private fun replyBlocked(payloadOffset: Int) {
+    private fun replyBlocked(payloadOffset: Int, category: BlockCategory) {
         val size = DnsMessage.writeBlockedReply(packet, payloadOffset, question, reply, UdpPacket.HEADERS_SIZE)
         sendToClient(
             reply, size, UdpPacket.destinationAddress(packet), UdpPacket.sourceAddress(packet),
             UdpPacket.sourcePort(packet, payloadOffset),
         )
-        onBlocked(question.nameAsString())
+        onBlocked(question.nameAsString(), category)
     }
 
     private fun forward(payloadOffset: Int, length: Int) {

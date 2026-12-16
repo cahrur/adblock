@@ -5,32 +5,52 @@ package com.mudahdeal.adblock.filter
  * kecuali [officialSites]: situs perusahaan iklan yang dicocokkan persis agar server iklannya tetap diblokir.
  */
 class DomainFilter(officialSites: Sequence<String> = emptySequence()) {
+    private class ActiveList(val category: BlockCategory, val blocklist: Blocklist)
+
     private val officialSiteHashes = officialSites.mapTo(HashSet(), DomainHash::of)
 
     @Volatile
-    var blocklist: Blocklist = Blocklist.EMPTY
+    private var activeLists: Array<ActiveList> = emptyArray()
 
     @Volatile
     private var allowedHashes: Set<Long> = emptySet()
+
+    val size: Int get() = activeLists.sumOf { it.blocklist.size }
+
+    fun sizeOf(category: BlockCategory): Int = activeLists.find { it.category == category }?.blocklist?.size ?: 0
+
+    /** Memasang daftar untuk [category], atau melepasnya bila [blocklist] null. */
+    @Synchronized
+    fun setBlocklist(category: BlockCategory, blocklist: Blocklist?) {
+        val others = activeLists.filter { it.category != category }
+        val updated = if (blocklist == null) others else others + ActiveList(category, blocklist)
+        activeLists = updated.sortedBy { it.category.ordinal }.toTypedArray()
+    }
 
     fun setAllowedDomains(domains: Set<String>) {
         allowedHashes = domains.mapTo(HashSet(), DomainHash::of)
     }
 
-    fun isBlocked(name: ByteArray, length: Int): Boolean {
-        val list = blocklist
+    /** Kategori yang memblokir domain ini, atau null bila boleh dibuka. */
+    fun match(name: ByteArray, length: Int): BlockCategory? {
+        val lists = activeLists
         val allowed = allowedHashes
-        var blocked = false
+        var matched: BlockCategory? = null
         var start = 0
         while (start < length) {
             val hash = DomainHash.of(name, start, length)
-            if (start == 0 && hash in officialSiteHashes) return false
-            if (allowed.isNotEmpty() && hash in allowed) return false
-            blocked = blocked || list.contains(hash)
-            if (blocked && allowed.isEmpty()) return true
+            if (start == 0 && hash in officialSiteHashes) return null
+            if (allowed.isNotEmpty() && hash in allowed) return null
+            if (matched == null) matched = findCategory(lists, hash)
+            if (matched != null && allowed.isEmpty()) return matched
             start = nextLabel(name, start, length)
         }
-        return blocked
+        return matched
+    }
+
+    private fun findCategory(lists: Array<ActiveList>, hash: Long): BlockCategory? {
+        for (list in lists) if (list.blocklist.contains(hash)) return list.category
+        return null
     }
 
     private fun nextLabel(name: ByteArray, start: Int, length: Int): Int {

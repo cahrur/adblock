@@ -1,5 +1,6 @@
 package com.mudahdeal.adblock
 
+import com.mudahdeal.adblock.filter.BlockCategory
 import com.mudahdeal.adblock.filter.Blocklist
 import com.mudahdeal.adblock.filter.BlocklistCompiler
 import com.mudahdeal.adblock.filter.DomainFilter
@@ -15,18 +16,18 @@ class FilterTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun DomainFilter.blocks(domain: String) = domain.toByteArray().let { isBlocked(it, it.size) }
+    private fun DomainFilter.blocks(domain: String) = domain.toByteArray().let { match(it, it.size) != null }
 
     private fun filterOf(text: String): DomainFilter {
         val file = folder.newFile()
         BlocklistCompiler().apply { add(text.byteInputStream()) }.writeTo(file)
-        return DomainFilter().apply { blocklist = Blocklist.open(file) }
+        return DomainFilter().apply { setBlocklist(BlockCategory.ADS, Blocklist.open(file)) }
     }
 
     @Test
     fun blocksDomainAndSubdomainsOnly() {
         val filter = filterOf("# komentar\nads.com\r\nX.Tracker.net")
-        assertEquals(2, filter.blocklist.size)
+        assertEquals(2, filter.size)
         assertTrue(filter.blocks("ads.com"))
         assertTrue(filter.blocks("a.b.ads.com"))
         assertTrue(filter.blocks("x.tracker.net"))
@@ -46,7 +47,7 @@ class FilterTest {
 
     @Test
     fun ignoresHtmlAndDuplicates() {
-        assertEquals(1, filterOf("<html>\n<a href=\"x.com\">login</a>\nads.com\nads.com\n").blocklist.size)
+        assertEquals(1, filterOf("<html>\n<a href=\"x.com\">login</a>\nads.com\nads.com\n").size)
     }
 
     @Test
@@ -58,7 +59,7 @@ class FilterTest {
         }
         assertTrue(compiler.writeTo(file) > 200_000)
         val sites = File("src/main/assets/allowed-sites.txt").readLines().filterNot { it.isBlank() || it.startsWith('#') }
-        val filter = DomainFilter(sites.asSequence()).apply { blocklist = Blocklist.open(file) }
+        val filter = DomainFilter(sites.asSequence()).apply { setBlocklist(BlockCategory.ADS, Blocklist.open(file)) }
         assertEquals(emptyList<String>(), sites.filter { filter.blocks(it) })
         assertEquals(emptyList<String>(), AD_DOMAINS.filterNot { filter.blocks(it) })
         assertEquals(emptyList<String>(), EVERYDAY_DOMAINS.filter { filter.blocks(it) })

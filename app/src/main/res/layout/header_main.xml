@@ -81,6 +81,9 @@
         </LinearLayout>
     </LinearLayout>
 
+    <include android:id="@+id/gambling" layout="@layout/row_protection" />
+    <include android:id="@+id/malware" layout="@layout/row_protection" />
+
     <TextView android:id="@+id/excluded_apps" style="@style/Row" android:text="@string/excluded_apps" />
     <TextView android:id="@+id/allowed_domains" style="@style/Row" android:text="@string/allowed_domains" />
     <TextView android:id="@+id/always_on" style="@style/Row" android:text="@string/always_on" />
