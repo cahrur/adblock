@@ -16,12 +16,13 @@ class BlocklistRepository(
     private val settings: Settings,
 ) {
     private val compiledFile = File(context.filesDir, "blocklist.bin")
+    private val validator by lazy { BlocklistValidator(context.assets.readDomains(ESSENTIAL_DOMAINS)) }
 
     @Synchronized
     fun load() {
         if (filter.blocklist.size > 0) return
         val installTime = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-        val isUsable = compiledFile.length() >= MIN_DOMAINS * Long.SIZE_BYTES
+        val isUsable = compiledFile.length() >= BlocklistValidator.MIN_DOMAINS * Long.SIZE_BYTES
         if (isUsable && settings.blocklistInstallTime == installTime) {
             filter.blocklist = Blocklist.open(compiledFile)
             return
@@ -62,17 +63,17 @@ class BlocklistRepository(
         val compiler = BlocklistCompiler()
         compiler.add(domains)
         context.assets.open(EXTRA_LIST).use(compiler::add)
-        val count = compiler.writeTo(temporary)
-        // Daftar yang terlalu pendek berarti unduhan rusak; daftar lama tetap dipakai.
-        if (count < MIN_DOMAINS) throw IOException("Daftar tidak valid: $count domain")
+        compiler.writeTo(temporary)
+        // Bila ditolak, daftar lama tetap dipakai.
+        validator.validate(Blocklist.open(temporary))
         if (!temporary.renameTo(compiledFile)) throw IOException("Gagal menyimpan daftar")
         filter.blocklist = Blocklist.open(compiledFile)
     }
 
     private companion object {
         const val BUNDLED_LIST = "blocklist.txt"
+        const val ESSENTIAL_DOMAINS = "essential-domains.txt"
         const val EXTRA_LIST = "blocklist-extra.txt"
-        const val MIN_DOMAINS = 10_000
         const val TIMEOUT_MS = 30_000
         const val USER_AGENT = "AdBlock"
     }

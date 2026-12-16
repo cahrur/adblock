@@ -71,6 +71,17 @@ Yang membuatnya ringan:
 - Nyalakan **DNS terenkripsi** untuk menutup jalur itu. Yang melihat permintaan DNS Anda kemudian hanya penyedia yang Anda pilih. Bila penyedia tidak bisa dihubungi, aplikasi memberi peringatan dan tidak diam-diam kembali ke jalur biasa.
 - Satu-satunya unduhan adalah daftar domain dari GitHub, tanpa mengirim model HP atau versi Android.
 
+## Keamanan daftar domain
+
+Daftar domain diunduh dari pihak luar, jadi aplikasi tidak mempercayainya begitu saja:
+
+- Isinya hanya dibaca sebagai teks. Baris yang bukan nama domain dibuang, dan tidak ada yang dijalankan.
+- Daftar hanya bisa memblokir domain, tidak bisa mengarahkannya ke alamat lain.
+- Daftar yang memblokir layanan penting (bank, WhatsApp, Google, situs pemerintah) ditolak seluruhnya, dan daftar lama tetap dipakai.
+- Unduhan lewat HTTPS dan dihentikan bila melebihi 32 MB.
+
+Unduh APK hanya dari [halaman rilis](https://github.com/cahrur/adblock/releases) repo ini.
+
 ## Build sendiri
 
 Perlu Android SDK 36 dan JDK 17 atau lebih baru. Letak SDK diatur lewat `ANDROID_HOME` atau `local.properties`.
@@ -116,6 +127,7 @@ Simpan keystore baik-baik. Tanpa kunci yang sama, versi baru tidak bisa dipasang
 | `data/`, `ui/` | Pengaturan, statistik, dan layar utama |
 | `app/src/main/assets/blocklist-extra.txt` | Domain iklan tambahan |
 | `app/src/main/assets/allowed-sites.txt` | Situs resmi yang tetap bisa dibuka |
+| `app/src/main/assets/essential-domains.txt` | Layanan penting yang tidak boleh diblokir oleh daftar unduhan |
 | `gradle.properties` | Alamat daftar domain, pilihan DNS, dan link di aplikasi |
 
 ## Kontribusi

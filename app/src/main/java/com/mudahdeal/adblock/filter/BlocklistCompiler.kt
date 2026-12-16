@@ -3,20 +3,28 @@ package com.mudahdeal.adblock.filter
 import com.mudahdeal.adblock.dns.toLowerCase
 import java.io.DataOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 
-/** Mengubah daftar domain (satu per baris, '#' untuk komentar) menjadi file hash terurut. */
+/**
+ * Mengubah daftar domain (satu per baris, '#' untuk komentar) menjadi file hash terurut.
+ * Isi daftar hanya dibaca sebagai teks; baris yang bukan domain dibuang dan tidak ada yang dijalankan.
+ */
 class BlocklistCompiler {
     private var hashes = LongArray(INITIAL_CAPACITY)
     private var count = 0
     private val line = ByteArray(MAX_LINE_LENGTH)
 
+    @Throws(IOException::class)
     fun add(input: InputStream) {
+        var totalBytes = 0L
         val buffer = ByteArray(BUFFER_SIZE)
         var lineLength = 0
         while (true) {
             val read = input.read(buffer)
             if (read < 0) break
+            totalBytes += read
+            if (totalBytes > MAX_BYTES) throw IOException("Daftar terlalu besar")
             for (i in 0 until read) {
                 val byte = buffer[i]
                 if (byte == NEW_LINE) {
@@ -70,6 +78,7 @@ class BlocklistCompiler {
         const val INITIAL_CAPACITY = 1 shl 18
         const val BUFFER_SIZE = 1 shl 16
         const val MAX_LINE_LENGTH = 253
+        const val MAX_BYTES = 32L * 1024 * 1024
         const val NEW_LINE = '\n'.code.toByte()
         const val CARRIAGE_RETURN = '\r'.code.toByte()
     }
