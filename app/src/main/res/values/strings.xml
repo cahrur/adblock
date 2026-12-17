@@ -88,6 +88,6 @@
     <string name="pin_removed">Kunci PIN dimatikan</string>
     <string name="continue_action">Lanjut</string>
     <string name="notification">Notifikasi</string>
-    <string name="notification_on">Tampil selama perlindungan aktif. Ketuk untuk mengubah.</string>
-    <string name="notification_off">Tidak tampil. Perlindungan tetap berjalan.</string>
+    <string name="notification_on">Tampil selama perlindungan aktif. Ketuk untuk menyembunyikan.</string>
+    <string name="notification_off">Disembunyikan. Ketuk untuk menampilkan.</string>
 </resources>

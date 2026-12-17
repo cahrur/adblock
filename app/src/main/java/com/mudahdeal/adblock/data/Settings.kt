@@ -11,6 +11,11 @@ class Settings(context: Context) {
         get() = preferences.getBoolean("enabled", false)
         set(value) = preferences.edit().putBoolean("enabled", value).apply()
 
+    /** Notifikasi "Perlindungan aktif"; bawaannya tidak ditampilkan. */
+    var showsNotification: Boolean
+        get() = preferences.getBoolean("shows_notification", false)
+        set(value) = preferences.edit().putBoolean("shows_notification", value).apply()
+
     var allowedDomains: Set<String>
         get() = preferences.getStringSet("allowed_domains", null).orEmpty().toSet()
         set(value) = preferences.edit().putStringSet("allowed_domains", value).apply()

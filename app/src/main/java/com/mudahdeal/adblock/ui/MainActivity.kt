@@ -55,7 +55,7 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        AdBlockVpnService.showNotification(this)
+        if (app.settings.showsNotification) AdBlockVpnService.updateNotification(this)
         refreshTask.run()
     }
 

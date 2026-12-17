@@ -27,7 +27,7 @@ class SettingsScreen(private val activity: MainActivity, private val root: View)
         onClick(R.id.encrypted_dns, ::showEncryptedDns)
         onClick(R.id.always_on) { activity.openSettings(Settings.ACTION_VPN_SETTINGS) }
         onClick(R.id.update_list, ::updateLists)
-        onClick(R.id.notification, ::openNotificationSettings)
+        onClick(R.id.notification, ::toggleNotification)
         onClick(R.id.source_code) { activity.openLink(BuildConfig.REPOSITORY_URL) }
         onClick(R.id.donate) { activity.openLink(BuildConfig.DONATE_URL) }
     }
@@ -37,7 +37,8 @@ class SettingsScreen(private val activity: MainActivity, private val root: View)
         text(R.id.pin_lock_info).showText(activity.getString(pinInfo))
         text(R.id.encrypted_dns_info).showText(app.settings.encryptedDns ?: activity.getString(R.string.encrypted_dns_off))
         text(R.id.list_info).showText(listInfo())
-        val notificationInfo = if (AdBlockVpnService.isNotificationShown(activity)) R.string.notification_on else R.string.notification_off
+        val isNotificationShown = app.settings.showsNotification && AdBlockVpnService.isNotificationAllowed(activity)
+        val notificationInfo = if (isNotificationShown) R.string.notification_on else R.string.notification_off
         text(R.id.notification_info).showText(activity.getString(notificationInfo))
     }
 
@@ -140,7 +141,15 @@ class SettingsScreen(private val activity: MainActivity, private val root: View)
             .show()
     }
 
-    /** Notifikasi hanya bisa dinyalakan atau dimatikan lewat setelan Android. */
+    private fun toggleNotification() {
+        val isAllowed = AdBlockVpnService.isNotificationAllowed(activity)
+        app.settings.showsNotification = !(app.settings.showsNotification && isAllowed)
+        AdBlockVpnService.updateNotification(activity)
+        render()
+        // Izinnya hanya bisa dinyalakan di setelan Android.
+        if (app.settings.showsNotification && !isAllowed) openNotificationSettings()
+    }
+
     private fun openNotificationSettings() = activity.openSettings(
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
     )

@@ -76,10 +76,16 @@ class AdBlockVpnService : VpnService() {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, createNotification())
-        if (intent?.action == ACTION_SHOW_NOTIFICATION && isActive) return START_STICKY
+        if (intent?.action == ACTION_UPDATE_NOTIFICATION && isActive) {
+            worker.execute(::hideUnwantedNotification)
+            return START_STICKY
+        }
         app.settings.isEnabled = true
         isActive = true
-        worker.execute { restartTunnel(clearsDnsCache = true) }
+        worker.execute {
+            restartTunnel(clearsDnsCache = true)
+            hideUnwantedNotification()
+        }
         return START_STICKY
     }
 
@@ -188,6 +194,14 @@ class AdBlockVpnService : VpnService() {
     /** DNS jaringan dipakai lebih dulu agar login Wi-Fi publik dan alamat lokal tetap berfungsi. */
     private fun upstreamServers() = (networkServers + fallbackServers).distinct()
 
+    /**
+     * Android mewajibkan notifikasi saat service dimulai. Setelah VPN terpasang, sistem sendiri yang menahan
+     * service tetap hidup, jadi notifikasinya boleh dihapus.
+     */
+    private fun hideUnwantedNotification() {
+        if (tunnel != null && !app.settings.showsNotification) stopForeground(STOP_FOREGROUND_REMOVE)
+    }
+
     private fun createNotification(): Notification {
         val channel = NotificationChannel(CHANNEL_ID, getString(R.string.channel_name), NotificationManager.IMPORTANCE_MIN)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -206,7 +220,7 @@ class AdBlockVpnService : VpnService() {
     companion object {
         private const val TAG = "AdBlockVpnService"
         private const val ACTION_STOP = "com.mudahdeal.adblock.STOP"
-        private const val ACTION_SHOW_NOTIFICATION = "com.mudahdeal.adblock.SHOW_NOTIFICATION"
+        private const val ACTION_UPDATE_NOTIFICATION = "com.mudahdeal.adblock.UPDATE_NOTIFICATION"
         private const val CHANNEL_ID = "status"
         private const val NOTIFICATION_ID = 1
         private const val TUNNEL_ADDRESS = "10.111.222.1"
@@ -222,14 +236,13 @@ class AdBlockVpnService : VpnService() {
         var isEncryptedDnsFailing = false
             private set
 
-        /** Menampilkan notifikasi yang baru diizinkan; tanpa ini baru muncul saat perlindungan dinyalakan ulang. */
-        fun showNotification(context: Context) {
-            if (!isActive || !isNotificationShown(context)) return
-            context.startForegroundService(Intent(context, AdBlockVpnService::class.java).setAction(ACTION_SHOW_NOTIFICATION))
+        /** Menampilkan atau menghapus notifikasi sesuai pengaturan, tanpa menyentuh VPN yang sedang berjalan. */
+        fun updateNotification(context: Context) {
+            if (isActive) context.startForegroundService(Intent(context, AdBlockVpnService::class.java).setAction(ACTION_UPDATE_NOTIFICATION))
         }
 
-        /** Di Android 13 ke atas notifikasi baru tampil setelah dinyalakan pengguna; perlindungan tetap jalan tanpanya. */
-        fun isNotificationShown(context: Context): Boolean {
+        /** Pengguna bisa mematikan notifikasi aplikasi ini atau salurannya di setelan Android. */
+        fun isNotificationAllowed(context: Context): Boolean {
             val manager = context.getSystemService(NotificationManager::class.java)
             val isChannelOff = manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
             return manager.areNotificationsEnabled() && !isChannelOff
