@@ -9,6 +9,7 @@ import android.widget.TextView
 import com.mudahdeal.adblock.BuildConfig
 import com.mudahdeal.adblock.R
 import com.mudahdeal.adblock.filter.BlockCategory
+import com.mudahdeal.adblock.vpn.AdBlockVpnService
 import com.mudahdeal.adblock.vpn.EncryptedDnsServer
 import java.io.IOException
 import java.text.NumberFormat
@@ -26,6 +27,7 @@ class SettingsScreen(private val activity: MainActivity, private val root: View)
         onClick(R.id.encrypted_dns, ::showEncryptedDns)
         onClick(R.id.always_on) { activity.openSettings(Settings.ACTION_VPN_SETTINGS) }
         onClick(R.id.update_list, ::updateLists)
+        onClick(R.id.notification, ::openNotificationSettings)
         onClick(R.id.source_code) { activity.openLink(BuildConfig.REPOSITORY_URL) }
         onClick(R.id.donate) { activity.openLink(BuildConfig.DONATE_URL) }
     }
@@ -35,6 +37,8 @@ class SettingsScreen(private val activity: MainActivity, private val root: View)
         text(R.id.pin_lock_info).showText(activity.getString(pinInfo))
         text(R.id.encrypted_dns_info).showText(app.settings.encryptedDns ?: activity.getString(R.string.encrypted_dns_off))
         text(R.id.list_info).showText(listInfo())
+        val notificationInfo = if (AdBlockVpnService.isNotificationShown(activity)) R.string.notification_on else R.string.notification_off
+        text(R.id.notification_info).showText(activity.getString(notificationInfo))
     }
 
     fun showEncryptedDns() {
@@ -135,6 +139,11 @@ class SettingsScreen(private val activity: MainActivity, private val root: View)
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
+
+    /** Notifikasi hanya bisa dinyalakan atau dimatikan lewat setelan Android. */
+    private fun openNotificationSettings() = activity.openSettings(
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
+    )
 
     private fun onClick(id: Int, action: () -> Unit) = root.findViewById<View>(id).setOnClickListener { action() }
     private fun text(id: Int) = root.findViewById<TextView>(id)

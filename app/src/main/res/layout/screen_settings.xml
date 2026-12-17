@@ -42,6 +42,11 @@
         <TextView android:id="@+id/list_info" style="@style/Caption" />
     </LinearLayout>
 
+    <LinearLayout android:id="@+id/notification" style="@style/RowWithInfo">
+        <TextView style="@style/RowTitle" android:text="@string/notification" />
+        <TextView android:id="@+id/notification_info" style="@style/Caption" />
+    </LinearLayout>
+
     <TextView android:id="@+id/source_code" style="@style/Row" android:text="@string/source_code" />
 
     <Button

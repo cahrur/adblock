@@ -76,6 +76,7 @@ class AdBlockVpnService : VpnService() {
             return START_NOT_STICKY
         }
         startForeground(NOTIFICATION_ID, createNotification())
+        if (intent?.action == ACTION_SHOW_NOTIFICATION && isActive) return START_STICKY
         app.settings.isEnabled = true
         isActive = true
         worker.execute { restartTunnel(clearsDnsCache = true) }
@@ -205,6 +206,7 @@ class AdBlockVpnService : VpnService() {
     companion object {
         private const val TAG = "AdBlockVpnService"
         private const val ACTION_STOP = "com.mudahdeal.adblock.STOP"
+        private const val ACTION_SHOW_NOTIFICATION = "com.mudahdeal.adblock.SHOW_NOTIFICATION"
         private const val CHANNEL_ID = "status"
         private const val NOTIFICATION_ID = 1
         private const val TUNNEL_ADDRESS = "10.111.222.1"
@@ -219,6 +221,19 @@ class AdBlockVpnService : VpnService() {
         @Volatile
         var isEncryptedDnsFailing = false
             private set
+
+        /** Menampilkan notifikasi yang baru diizinkan; tanpa ini baru muncul saat perlindungan dinyalakan ulang. */
+        fun showNotification(context: Context) {
+            if (!isActive || !isNotificationShown(context)) return
+            context.startForegroundService(Intent(context, AdBlockVpnService::class.java).setAction(ACTION_SHOW_NOTIFICATION))
+        }
+
+        /** Di Android 13 ke atas notifikasi baru tampil setelah dinyalakan pengguna; perlindungan tetap jalan tanpanya. */
+        fun isNotificationShown(context: Context): Boolean {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val isChannelOff = manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+            return manager.areNotificationsEnabled() && !isChannelOff
+        }
 
         /** Menyalakan perlindungan, atau memuat ulang pengaturan bila sudah menyala. */
         fun start(context: Context) {

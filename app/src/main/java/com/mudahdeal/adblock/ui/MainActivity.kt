@@ -1,12 +1,10 @@
 package com.mudahdeal.adblock.ui
 
-import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -57,6 +55,7 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        AdBlockVpnService.showNotification(this)
         refreshTask.run()
     }
 
@@ -90,9 +89,11 @@ class MainActivity : Activity() {
         reloadProtection()
     }
 
-    fun openSettings(action: String) {
+    fun openSettings(action: String) = openSettings(Intent(action))
+
+    fun openSettings(intent: Intent) {
         try {
-            startActivity(Intent(action))
+            startActivity(intent)
         } catch (e: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
@@ -121,16 +122,10 @@ class MainActivity : Activity() {
         else -> settingsScreen.render()
     }
 
-    private fun startProtection() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
-        }
-        AdBlockVpnService.start(this)
-    }
+    private fun startProtection() = AdBlockVpnService.start(this)
 
     private companion object {
         const val REQUEST_VPN = 1
-        const val REQUEST_NOTIFICATIONS = 2
         const val REFRESH_INTERVAL_MS = 1_000L
         const val STATE_TAB = "tab"
     }
